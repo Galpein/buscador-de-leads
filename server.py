@@ -6,7 +6,7 @@ import os
 import re
 from urllib.parse import parse_qs, urlparse
 
-PORT = 8000
+PORT = int(os.environ.get('PORT', '8000'))
 DATA_FILE = 'persistence.json'
 CSV_FILES = {
     'dataset1': 'dataset_crawler-google-places_2026-02-09_11-25-38-929.csv',
