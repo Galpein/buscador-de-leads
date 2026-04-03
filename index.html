@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM Peluquerías</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --warning: #f1c40f;
+            --bg: #f5f6fa;
+            --card-bg: #fff;
+            --text: #2c3e50;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-title { font-size: 1.5em; font-weight: bold; margin: 0; }
+        .modal-close { cursor: pointer; font-size: 1.5em; border: none; background: none; }
+        .modal-body { margin-bottom: 25px; }
+        .progress-bar {
+            height: 6px;
+            background: #eee;
+            border-radius: 3px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--success);
+            transition: width 0.3s;
+        }
+        .message-box {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-family: inherit;
+            resize: vertical;
+        }
+        .burst-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        /* Header & Tabs */
+        header {
+            background: #fff;
+            padding: 15px 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+        }
+        .tab-btn {
+            padding: 8px 16px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-weight: 600;
+            color: #7f8c8d;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        
+        /* Filters */
+        .filters {
+            padding: 15px 20px;
+            background: #fff;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .filter-chip {
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: #eee;
+            font-size: 0.9em;
+            cursor: pointer;
+            user-select: none;
+        }
+        .filter-chip.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        /* Main Content */
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+        
+        /* Card */
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+            position: relative;
+            border-left: 5px solid transparent;
+        }
+        .card.status-contacted { border-left-color: var(--success); opacity: 0.8; }
+        .card.status-failed { border-left-color: var(--danger); opacity: 0.6; }
+        .card.status-pending { border-left-color: var(--warning); }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+        }
+        .card-title {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin: 0;
+        }
+        .card-meta {
+            font-size: 0.85em;
+            color: #95a5a6;
+            margin-bottom: 15px;
+        }
+        
+        /* Actions */
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .btn {
+            flex: 1;
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+            text-decoration: none;
+            font-size: 0.9em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: background 0.2s;
+        }
+        .btn-whatsapp {
+            background: #25D366;
+            color: white;
+        }
+        .btn-whatsapp:hover { background: #128C7E; }
+        
+        .btn-call {
+            background: #3498db;
+            color: white;
+        }
+        .btn-call:hover { background: #2980b9; }
+        
+        .btn-secondary {
+            background: #ecf0f1;
+            color: #7f8c8d;
+        }
+        
+        /* Status Selector */
+        .status-select {
+            margin-top: 15px;
+            width: 100%;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            background: #fff;
+        }
+        
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('dataset1')">CSV 1 (Peluquerías)</button>
+        <button class="tab-btn" onclick="switchTab('dataset2')">CSV 2 (Asesorías)</button>
+        <button class="tab-btn" onclick="switchTab('dataset3')">CSV 3 (Nuevo)</button>
+    </div>
+    <div id="stats">Cargando...</div>
+    <button id="burst-btn" class="btn btn-whatsapp hidden" onclick="startBurstMode()" style="margin-left: 20px; padding: 5px 15px;">
+        🚀 Iniciar Modo Ráfaga
+    </button>
+</header>
+
+<div class="filters">
+    <span class="filter-chip active" onclick="toggleFilter('all')">Todos</span>
+    <span class="filter-chip" onclick="toggleFilter('no-web')">Sin Web</span>
+    <span class="filter-chip" onclick="toggleFilter('whatsapp')">WhatsApp (Móvil)</span>
+    <span class="filter-chip" onclick="toggleFilter('call')">Teléfono Fijo</span>
+    <span class="filter-chip" onclick="toggleFilter('contacted')">Contactados</span>
+    <span class="filter-chip" onclick="toggleFilter('pending')">Pendientes</span>
+</div>
+
+<main>
+    <div id="grid" class="grid"></div>
+</main>
+
+<!-- Burst Mode Modal -->
+<div id="burst-modal" class="modal-overlay hidden">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 class="modal-title">Asistente de Ráfaga</h2>
+            <button class="modal-close" onclick="closeBurstModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <div style="display: flex; justify-content: space-between; color: #666;">
+                <span id="burst-counter">Contacto 1 de 10</span>
+                <span id="burst-name" style="font-weight: bold;">Nombre Peluquería</span>
+            </div>
+            <div class="progress-bar">
+                <div id="burst-progress" class="progress-fill" style="width: 0%"></div>
+            </div>
+            
+            <p>Mensaje opcional (se añadirá al enlace):</p>
+            <textarea id="burst-message" class="message-box" rows="3" placeholder="Hola, he visto vuestra peluquería y..."></textarea>
+            
+            <div class="burst-controls">
+                <button class="btn btn-secondary" onclick="skipBurstItem()">Saltar</button>
+                <button class="btn btn-whatsapp" onclick="sendBurstItem()">
+                    📱 Abrir WhatsApp y Siguiente
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentData = {};
+    let currentTab = 'dataset1';
+    let activeFilters = new Set(['all']);
+    
+    // Burst Mode State
+    let burstQueue = [];
+    let burstIndex = 0;
+
+    async function loadData() {
+        try {
+            const response = await fetch('/api/data?t=' + Date.now());
+            currentData = await response.json();
+            render();
+        } catch (e) {
+            console.error("Error loading data:", e);
+            document.getElementById('grid').innerHTML = '<p>Error al cargar datos. Asegúrate de que el servidor está corriendo.</p>';
+        }
+    }
+
+    function switchTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        render();
+    }
+
+    function toggleFilter(filter) {
+        const chips = document.querySelectorAll('.filter-chip');
+        
+        if (filter === 'all') {
+            activeFilters.clear();
+            activeFilters.add('all');
+        } else {
+            if (activeFilters.has('all')) {
+                activeFilters.delete('all');
+            }
+            
+            if (activeFilters.has(filter)) {
+                activeFilters.delete(filter);
+                if (activeFilters.size === 0) activeFilters.add('all');
+            } else {
+                // Mutually exclusive filters
+                if (filter === 'whatsapp') activeFilters.delete('call');
+                if (filter === 'call') activeFilters.delete('whatsapp');
+                
+                activeFilters.add(filter);
+            }
+        }
+        
+        // Update UI
+        chips.forEach(chip => {
+            // Match the onclick handler string to identify the chip
+            const chipFilter = chip.getAttribute('onclick').match(/'([^']+)'/)[1];
+            if (activeFilters.has(chipFilter)) {
+                chip.classList.add('active');
+            } else {
+                chip.classList.remove('active');
+            }
+        });
+        
+        render();
+    }
+
+    async function updateStatus(id, status) {
+        // Optimistic update
+        const item = currentData[currentTab].find(i => i.id === id);
+        if (item) item.status = status;
+        render(); // Re-render immediately
+        
+        // Send to backend
+        try {
+            await fetch('/api/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, status })
+            });
+        } catch (e) {
+            console.error("Error saving status:", e);
+            alert("Error al guardar estado. Verifica la conexión.");
+        }
+    }
+
+    function render() {
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+        
+        const items = currentData[currentTab] || [];
+        const filtered = items.filter(item => {
+            if (activeFilters.has('all')) return true;
+            
+            let matches = true;
+            
+            if (activeFilters.has('no-web') && item.website) matches = false;
+            if (activeFilters.has('whatsapp') && !item.is_mobile) matches = false;
+            if (activeFilters.has('call') && item.is_mobile) matches = false; // Fixed only
+            
+            // Status logic: Filter by Property -> AND; Filter by Status -> OR
+            const statusFilters = new Set(['contacted', 'pending']);
+            const activeStatus = [...activeFilters].filter(x => statusFilters.has(x));
+            
+            if (activeStatus.length > 0) {
+                if (!activeStatus.includes(item.status)) matches = false;
+            }
+            
+            return matches;
+        });
+        
+        // Update Stats and Burst Button
+        const whatsappCount = filtered.filter(i => i.is_mobile && i.status !== 'contacted').length;
+        document.getElementById('stats').innerText = `${filtered.length} resultados (${whatsappCount} WhatsApps pendientes)`;
+        
+        const burstBtn = document.getElementById('burst-btn');
+        if (whatsappCount > 0) {
+            burstBtn.classList.remove('hidden');
+            burstBtn.innerText = `🚀 Ráfaga a ${whatsappCount} pendientes`;
+        } else {
+            burstBtn.classList.add('hidden');
+        }
+
+        filtered.forEach(item => {
+            const card = document.createElement('div');
+            card.className = `card status-${item.status}`;
+            
+            // Determine actions
+            let actionsHtml = '';
+            
+            if (item.phone) {
+                if (item.is_mobile) {
+                    // WhatsApp
+                    actionsHtml += `
+                        <a href="https://wa.me/34${item.clean_phone}" target="_blank" class="btn btn-whatsapp">
+                            📱 WhatsApp
+                        </a>
+                    `;
+                } else {
+                    // Call
+                    actionsHtml += `
+                        <a href="tel:${item.phone}" class="btn btn-call">
+                            📞 Llamar
+                        </a>
+                    `;
+                }
+            }
+            
+            if (item.website) {
+                actionsHtml += `<a href="${item.website}" target="_blank" class="btn btn-secondary">🌐 Web</a>`;
+            }
+
+            card.innerHTML = `
+                <div class="card-header">
+                    <h3 class="card-title">${item.title}</h3>
+                </div>
+                <div class="card-meta">
+                    <div>📍 ${item.address || 'Sin dirección'}</div>
+                    <div>📞 ${item.phone || 'Sin teléfono'}</div>
+                    ${!item.website ? '<div style="color:var(--danger)">🚫 Sin Web</div>' : ''}
+                </div>
+                
+                <div class="actions">
+                    ${actionsHtml}
+                </div>
+                
+                <select class="status-select" onchange="updateStatus('${item.id}', this.value)">
+                    <option value="pending" ${item.status === 'pending' ? 'selected' : ''}>⏳ Pendiente</option>
+                    <option value="contacted" ${item.status === 'contacted' ? 'selected' : ''}>✅ Contactado</option>
+                    <option value="failed" ${item.status === 'failed' ? 'selected' : ''}>❌ Error / No interesa</option>
+                </select>
+            `;
+            
+            grid.appendChild(card);
+        });
+    }
+
+    // Burst Mode Functions
+    function startBurstMode() {
+        const items = currentData[currentTab] || [];
+        // Filter logic reuse (simplified: only visible mobile pending items)
+        // Actually, let's just grab what would be rendered but strictly filter for Mobile + Pending
+        // We should respect current filters but enforce Mobile + Pending
+        
+        burstQueue = items.filter(item => {
+            // Must be mobile and pending
+            if (!item.is_mobile || item.status === 'contacted') return false;
+            
+            // Respect active view filters (except 'contacted'/'pending' which we override)
+            if (activeFilters.has('no-web') && item.website) return false;
+            if (activeFilters.has('call')) return false; // Can't whatsapp fixed lines
+            
+            return true;
+        });
+        
+        if (burstQueue.length === 0) {
+            alert("No hay contactos pendientes de WhatsApp con los filtros actuales.");
+            return;
+        }
+        
+        burstIndex = 0;
+        document.getElementById('burst-modal').classList.remove('hidden');
+        updateBurstUI();
+    }
+    
+    function closeBurstModal() {
+        document.getElementById('burst-modal').classList.add('hidden');
+        render(); // Refresh grid to show status changes
+    }
+    
+    function updateBurstUI() {
+        if (burstIndex >= burstQueue.length) {
+            closeBurstModal();
+            alert("¡Ráfaga completada!");
+            return;
+        }
+        
+        const item = burstQueue[burstIndex];
+        document.getElementById('burst-counter').innerText = `Contacto ${burstIndex + 1} de ${burstQueue.length}`;
+        document.getElementById('burst-name').innerText = item.title;
+        
+        const progress = ((burstIndex) / burstQueue.length) * 100;
+        document.getElementById('burst-progress').style.width = `${progress}%`;
+    }
+    
+    function sendBurstItem() {
+        const item = burstQueue[burstIndex];
+        const message = document.getElementById('burst-message').value;
+        const encodedMessage = encodeURIComponent(message);
+        
+        // Open WhatsApp
+        const url = `https://wa.me/34${item.clean_phone}?text=${encodedMessage}`;
+        window.open(url, '_blank');
+        
+        // Mark as contacted
+        updateStatus(item.id, 'contacted');
+        
+        // Move next
+        burstIndex++;
+        updateBurstUI();
+    }
+    
+    function skipBurstItem() {
+        burstIndex++;
+        updateBurstUI();
+    }
+
+    // Init
+    loadData();
+</script>
+
+</body>
+</html>
